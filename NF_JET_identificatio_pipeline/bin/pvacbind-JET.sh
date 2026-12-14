@@ -13,13 +13,15 @@ size=$4
 threads=$5
 outdir=$6
 
+status_file="${sample}_size${size}_netMHCstab_status.txt"
+
 [[ -f "$fasta" && -r "$fasta" ]] || { echo "Cannot read $fasta" >&2; exit 1; }
 [[ "$alleles" =~ HLA-[ABC] ]] || { echo "Invalid HLA list: $alleles" >&2; exit 1; }
 alleles=$(sed -E 's/HLA-([ABC])([0-9])/HLA-\1*\2/g' <<< "$alleles")
 
 mkdir -p "$outdir"
 if [[ ! -s "$fasta" ]]; then
-    echo "No peptides for $sample size $size" >&2
+    echo "SKIPPED: no peptides for ${sample} size ${size}" | tee "$status_file" >&2
     exit 0
 fi
 
@@ -44,6 +46,7 @@ run_pvacbind() {
 for attempt in $(seq 1 "$stab_attempts"); do
     echo "pVACbind attempt ${attempt}/${stab_attempts} with --netmhc-stab for ${sample} size ${size}" >&2
     if run_pvacbind --netmhc-stab; then
+        echo "OK: ${sample} size ${size} completed on attempt ${attempt}" | tee "$status_file" >&2
         exit 0
     fi
     echo "WARNING: attempt ${attempt} failed for ${sample} size ${size}" >&2
@@ -51,5 +54,5 @@ for attempt in $(seq 1 "$stab_attempts"); do
     mkdir -p "$outdir"
 done
 
-echo "WARNING: stability prediction unavailable for ${sample} size ${size}; skipping pVACbind prediction step" > pVACbind_netMHCstab.txt
-
+echo "SKIPPED: ${sample} size ${size} gave up after ${stab_attempts} attempts; no predictions for this size" | tee "$status_file" >&2
+exit 0

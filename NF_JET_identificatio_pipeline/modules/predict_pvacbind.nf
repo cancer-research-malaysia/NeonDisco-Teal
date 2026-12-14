@@ -9,7 +9,7 @@ process PREDICT_PVACBIND {
     }, mode: 'copy', pattern: 'pvacbind_size*'
      publishDir {
         "${params.outputDir}/pVACbind/${sampleName}/logs"
-    }, mode: 'copy', pattern: '*pVACbind_netMHCstab.txt'
+    }, mode: 'copy', pattern: '*_netMHCstab_status.txt'
 
     input:
     tuple val(sampleName),
@@ -25,7 +25,7 @@ process PREDICT_PVACBIND {
           path(ids),
           emit: predictions
 
-    path("pVACbind_netMHCstab.txt"), emit: log
+    path("${sampleName}_size${peptideSize}_netMHCstab_status.txt"), emit: log
 
     script:
     if (!(peptideSize in [8, 9, 10, 11])) {
